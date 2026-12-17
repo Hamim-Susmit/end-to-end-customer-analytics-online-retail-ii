@@ -1,5 +1,6 @@
 """Offline decision workflow for the existing Online Retail II modules."""
 from importlib import import_module
+import numpy as np
 import pandas as pd
 
 loader = import_module("projects.02_sql_analytics.scripts.load_to_supabase")
@@ -22,13 +23,18 @@ def sample():
     return pd.DataFrame(rows, columns=loader.REQUIRED_COLUMNS)
 
 
-def analyze(raw, cutoff, budget):
+def analyze(raw, cutoff, budget, margin=0.30):
+    if not 0 <= margin <= 1:
+        raise ValueError("Margin must be between 0 and 1.")
     cutoff = pd.Timestamp(cutoff).normalize() + pd.Timedelta(days=1) - pd.Timedelta(nanoseconds=1)
     data = raw.rename(columns={"invoice":"InvoiceNo", "invoice_date":"InvoiceDate",
         "customer_id":"CustomerID", "stock_code":"StockCode", "description":"Description",
         "quantity":"Quantity", "unit_price":"UnitPrice", "country":"Country"}).copy()
     for col in ["Quantity","UnitPrice"]:
         data[col] = pd.to_numeric(data[col], errors="coerce")
+        data[col] = data[col].where(np.isfinite(data[col]))
+    for col in ["InvoiceNo", "CustomerID"]:
+        data[col] = data[col].astype("string").str.strip().replace("", pd.NA)
     data["InvoiceDate"] = pd.to_datetime(data["InvoiceDate"], errors="coerce")
     valid = data.dropna(subset=["InvoiceNo","InvoiceDate","CustomerID","UnitPrice","Quantity"])
     valid = cleaning.clean_transactions(valid[valid.Quantity != 0])
@@ -44,5 +50,5 @@ def analyze(raw, cutoff, budget):
     combined = combined.rename(columns={"CustomerID":"customer_id","num_invoices":"frequency_orders",
                                         "total_revenue":"monetary_total"})
     scored = policy.score_and_segment_customers(combined)
-    scenarios, actions = simulation.run_simulation_scenarios(scored, simulation.SimulationConfig(budget=budget))
+    scenarios, actions = simulation.run_simulation_scenarios(scored, simulation.SimulationConfig(budget=budget, baseline_margin_rate=margin))
     return scenarios, actions, len(data)-len(valid)
