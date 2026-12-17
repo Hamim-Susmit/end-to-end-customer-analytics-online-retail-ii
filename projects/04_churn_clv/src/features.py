@@ -79,17 +79,12 @@ def build_customer_features(df: pd.DataFrame, snapshot_date: pd.Timestamp | None
 
     first_last["return_line_rate"] = (return_lines / total_lines).fillna(0)
     first_last["cancellation_invoice_rate"] = (cancellation_invoices / total_invoices).fillna(0)
-    first_last["net_quantity"] = purchases.groupby("CustomerID")["Quantity"].sum()
-
-    avg_days_between = (
-        purchases.sort_values(["CustomerID", "InvoiceDate"])
-        .groupby("CustomerID")["InvoiceDate"]
-        .diff()
-        .dt.days
-        .groupby(purchases["CustomerID"])
-        .mean()
-    )
-    first_last["avg_days_between_purchases"] = avg_days_between
+    first_last["net_quantity"] = df_filtered.groupby("CustomerID")["Quantity"].sum()
+    # One purchase event per invoice, regardless of basket size.
+    orders = (purchases.groupby(["CustomerID", "InvoiceNo"], as_index=False)["InvoiceDate"]
+              .min().sort_values(["CustomerID", "InvoiceDate"]))
+    orders["gap_days"] = orders.groupby("CustomerID")["InvoiceDate"].diff().dt.total_seconds() / 86400
+    first_last["avg_days_between_purchases"] = orders.groupby("CustomerID")["gap_days"].mean()
     first_last["snapshot_date"] = snapshot_date
 
     return first_last.reset_index()

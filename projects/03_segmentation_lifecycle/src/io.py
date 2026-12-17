@@ -10,17 +10,23 @@ from src import config
 def load_raw_transactions(path: Path | None = None) -> pd.DataFrame:
     """Load raw Online Retail II data with a friendly error if missing."""
     raw_path = path or config.RAW_DATA_PATH
+    if path is None and not raw_path.exists():
+        raw_path = config.RAW_XLSX_PATH
     if raw_path.exists():
-        return pd.read_csv(raw_path)
-
-    if path is None and config.RAW_XLSX_PATH.exists():
-        df = pd.read_excel(config.RAW_XLSX_PATH)
-        # Standardize column names from Excel file
-        df = df.rename(columns={
-            "Price": "UnitPrice",
-            "Customer ID": "CustomerID"
-        })
-        return df
+        sheets = (pd.read_excel(raw_path, sheet_name=None) if raw_path.suffix.lower() == ".xlsx"
+                  else {"CSV": pd.read_csv(raw_path)})
+        frames = []
+        for name, frame in sheets.items():
+            if frame.empty:
+                continue
+            frame = frame.rename(columns={"Price": "UnitPrice", "Customer ID": "CustomerID", "InvoiceNo": "Invoice"})
+            required = {"Invoice", "InvoiceDate", "CustomerID", "UnitPrice", "Quantity"}
+            if frame.columns.has_duplicates or not required.issubset(frame.columns):
+                raise ValueError(f"Check transaction columns in {name}")
+            frames.append(frame)
+        if not frames:
+            raise ValueError("No transactions found")
+        return pd.concat(frames, ignore_index=True)
 
     missing_hint = (
         f"Raw data not found at {raw_path}. "

@@ -13,6 +13,11 @@ def make_customer_table(df_clean: pd.DataFrame, snapshot_date: pd.Timestamp | No
     if snapshot_date is None:
         snapshot_date = df["InvoiceDate"].max() + timedelta(days=1)
 
+    snapshot_date = pd.Timestamp(snapshot_date)
+    df = df.loc[df["InvoiceDate"] <= snapshot_date]
+    if df.empty:
+        raise ValueError("No customers observed by the snapshot date")
+
     customer = (
         df.groupby("CustomerID")
         .agg(
