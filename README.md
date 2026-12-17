@@ -20,3 +20,7 @@ Pick one module and follow its README. Example (Dashboard):
 ```bash
 cd projects/06_dashboard
 streamlit run app/Home.py
+
+## EDA workbook coverage
+
+Use one input export in the EDA data directory. Excel ingestion validates each nonempty sheet before combining years. Use openpyxl for .xlsx and xlrd for legacy .xls. CSV remains supported. Saved notebook outputs predate this change and need a fresh run with your data.
