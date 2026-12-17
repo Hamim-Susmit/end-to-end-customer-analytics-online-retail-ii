@@ -6,7 +6,7 @@ from typing import Iterable
 import numpy as np
 import pandas as pd
 
-from src import config
+from . import config
 
 
 def _invoice_totals(purchases: pd.DataFrame) -> pd.DataFrame:
