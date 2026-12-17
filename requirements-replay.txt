@@ -1,0 +1,6 @@
+-r requirements-demo.txt
+-r projects/06_dashboard/requirements.txt
+python-calamine==0.3.2
+scikit-learn==1.6.1
+playwright==1.51.0
+pytest
