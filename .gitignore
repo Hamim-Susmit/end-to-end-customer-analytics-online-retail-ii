@@ -6,3 +6,6 @@ __pycache__/
 data/processed/
 *.sqlite
 .DS_Store
+
+/retail.zip
+/evidence/

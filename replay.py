@@ -63,6 +63,9 @@ def main():
         blob = archive.read(book)
     digest = hashlib.sha256(blob).hexdigest()
     print("Workbook SHA256", digest, flush=True)
+    reference = json.loads(Path("docs/metrics.json").read_text())
+    if digest != reference["sha256"]:
+        raise ValueError("UCI workbook changed. Review source before updating the reference.")
     frames = pd.read_excel(io.BytesIO(blob), sheet_name=None, engine="calamine")
     raw = pd.concat(frames.values(), ignore_index=True)
     assert len(raw) == 1067371 and len(frames) == 2
@@ -94,6 +97,10 @@ def main():
     assert len(actions) == len(x) and chosen.action_cost.sum() <= 500.000001
     report.update(excluded=excluded, selected=len(chosen), spend=chosen.action_cost.sum(),
                   simulated_profit=chosen.expected_incremental_profit.sum())
+    for key in ("train", "test", "orders", "selected"):
+        assert report[key] == reference[key], key
+    for key in ("inactivity", "auc", "recency_auc", "rmse", "mae", "revenue", "spend", "simulated_profit"):
+        np.testing.assert_allclose(report[key], reference[key], rtol=1e-6, err_msg=key)
     result = json.dumps(report, indent=2, allow_nan=False)
     print(result)
     Path("evidence/metrics.json").write_text(result)

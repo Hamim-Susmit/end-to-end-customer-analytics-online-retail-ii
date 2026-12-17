@@ -2,6 +2,28 @@
 
 A complete customer analytics suite built on the **Online Retail II** dataset: from EDA → SQL analytics → segmentation → churn & CLV → retention strategy → an interactive dashboard.
 
+## Real-data replay
+
+[Verified GitHub Actions run](https://github.com/Hamim-Susmit/end-to-end-customer-analytics-online-retail-ii/actions/runs/49984541831) · [Metrics](docs/metrics.json) · [Environment](docs/versions.txt) · [Architecture, walkthrough and troubleshooting](docs/replay.md)
+
+The replay read 1,067,371 lines across two UCI worksheets. The June training cohort had 4,933 customers. Of 5,249 September customers, 57.31% made no purchase in the following 90 days.
+
+| Holdout measure | Model | Baseline |
+|---|---:|---:|
+| No-purchase ROC AUC | 0.7845 | 0.7615 using recency |
+| 90-day purchase value MAE | £378.49 | £611.41 using training mean |
+| 90-day purchase value RMSE | £1,809.49 | £3,143.78 using training mean |
+
+The model improved ranking by 0.023 AUC on one time split. Large value errors remain. Review expensive offers manually and validate on more periods before relying on forecasts.
+
+The dashboard reconciled 29,850 distinct purchase orders and £14,071,243.84 in gross purchase value through August 31, 2011. The browser ran on an isolated CI host with PostgreSQL 16. No public service was deployed.
+
+![Dashboard overview through August 2011](docs/overview.png)
+
+[Monthly active customers](docs/activity.png) peaked in November 2010. The time series alone cannot establish why.
+
+**Scenario only.** The heuristic policy allocated £500 across 166 customers. Its £8,105.30 expected incremental profit depends on assumed lift and margin. No offers were sent and no causal return was measured.
+
 ## What’s inside
 
 | Module | Folder | What it does |

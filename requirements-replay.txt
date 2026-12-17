@@ -1,3 +1,4 @@
+-c docs/versions.txt
 -r requirements-demo.txt
 -r projects/06_dashboard/requirements.txt
 python-calamine==0.3.2
