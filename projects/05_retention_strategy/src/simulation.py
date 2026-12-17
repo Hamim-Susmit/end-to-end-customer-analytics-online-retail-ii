@@ -112,24 +112,25 @@ def _apply_targeting(df: pd.DataFrame, target_mask: pd.Series) -> pd.DataFrame:
 def optimize_under_budget(
     df: pd.DataFrame, budget: float, allow_zero_cost: bool = True
 ) -> Tuple[pd.DataFrame, pd.Series]:
-    candidates = df[df["expected_incremental_profit"] > 0].copy()
-    candidates = candidates.sort_values(
-        by=["expected_incremental_profit"], ascending=False
-    )
-
-    selected_indices: List[int] = []
-    total_cost = 0.0
-    for idx, row in candidates.iterrows():
-        cost = row["action_cost"]
-        if cost == 0 and allow_zero_cost:
-            selected_indices.append(idx)
-            continue
-        if total_cost + cost <= budget:
-            selected_indices.append(idx)
-            total_cost += cost
-
-    selected_mask = df.index.isin(selected_indices)
-    return df[selected_mask].copy(), pd.Series(selected_mask, index=df.index)
+    """Maximize incremental profit for one indivisible action per row."""
+    from scipy.optimize import Bounds, LinearConstraint, milp
+    costs = df["action_cost"].to_numpy(dtype=float)
+    profit = df["expected_incremental_profit"].to_numpy(dtype=float)
+    if (not np.isfinite(budget) or budget < 0 or not np.isfinite(costs).all()
+            or not np.isfinite(profit).all() or (costs < 0).any()):
+        raise ValueError("Budget and costs must be finite and nonnegative, profits finite")
+    eligible = (profit > 0) & (costs <= budget) & ((costs > 0) | allow_zero_cost)
+    mask = np.zeros(len(df), dtype=bool)
+    if eligible.any():
+        result = milp(-profit[eligible], integrality=1, bounds=Bounds(0, 1),
+                      constraints=LinearConstraint(costs[eligible], 0, budget),
+                      options={"mip_rel_gap": 0.0})
+        if not result.success:
+            raise RuntimeError(result.message)
+        mask[eligible] = result.x > 0.5
+        if costs[mask].sum() > budget + 1e-8:
+            raise ArithmeticError("Solver exceeded budget")
+    return df.iloc[mask].copy(), pd.Series(mask, index=df.index)
 
 
 def run_simulation_scenarios(

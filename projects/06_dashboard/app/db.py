@@ -16,7 +16,7 @@ def get_engine():
     db_url = os.getenv("SUPABASE_DB_URL")
     if not db_url:
         raise ValueError("SUPABASE_DB_URL is not set. Add it to your .env file.")
-    return create_engine(db_url, pool_pre_ping=True)
+    return create_engine(db_url.replace("postgresql://", "postgresql+psycopg2://", 1) if db_url.startswith("postgresql://") else db_url, pool_pre_ping=True)
 
 
 @st.cache_data(ttl=600)

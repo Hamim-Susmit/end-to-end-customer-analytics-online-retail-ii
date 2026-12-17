@@ -15,14 +15,23 @@ from ui_helpers import format_currency, safe_metric
 st.title("Overview")
 filters = get_filters()
 
+st.caption("Lifetime purchases for customers whose last order falls in the selected range.")
 monthly_df = query_df(
     """
-    SELECT month, active_customers, orders, revenue, repeat_rate
-    FROM vw_monthly_metrics
-    WHERE month BETWEEN :start_date AND :end_date
-    ORDER BY month
+    SELECT DATE_TRUNC('month', f.invoice_date)::date AS month,
+           COUNT(DISTINCT f.customer_id) AS active_customers,
+           COUNT(DISTINCT f.invoice_no) AS orders,
+           SUM(f.quantity * f.unit_price) AS revenue
+    FROM fact_orders f
+    JOIN vw_customer_master m ON m.customer_id = f.customer_id
+    WHERE m.last_order_date BETWEEN :start_date AND :end_date
+      AND (:country = 'All' OR m.country = :country)
+      AND (:segment = 'All' OR m.segment = :segment)
+    GROUP BY 1 ORDER BY 1
     """,
     {
+        "country": filters["country"],
+        "segment": filters["segment"],
         "start_date": filters["start_date"],
         "end_date": filters["end_date"],
     },

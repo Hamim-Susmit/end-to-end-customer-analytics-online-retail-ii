@@ -13,7 +13,7 @@ from filters import get_filters
 from ui_helpers import empty_state
 
 st.title("Risk & Value")
-filters = get_filters()
+filters = get_filters(risk=True)
 
 predictions_check = query_df(
     """
@@ -43,11 +43,14 @@ else:
         FROM vw_customer_master
         WHERE churn_prob IS NOT NULL
           AND clv IS NOT NULL
+          AND last_order_date BETWEEN :start_date AND :end_date
           AND churn_prob >= :churn_min
           AND clv >= :clv_min
         ORDER BY priority_score DESC
         """,
         {
+            "start_date": filters["start_date"],
+            "end_date": filters["end_date"],
             "churn_min": filters["churn_min"],
             "clv_min": filters["clv_min"],
         },

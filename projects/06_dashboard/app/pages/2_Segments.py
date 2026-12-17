@@ -14,7 +14,16 @@ from filters import get_filters
 st.title("Segments")
 filters = get_filters()
 
-segment_df = query_df("SELECT * FROM vw_segment_kpis ORDER BY revenue DESC")
+segment_df = query_df("""
+    SELECT segment, count(*) AS customers, sum(monetary_revenue) AS revenue,
+           avg(monetary_revenue) AS avg_revenue_per_customer, avg(recency_days) AS avg_recency_days,
+           avg(frequency_orders) AS avg_orders, avg(return_rate) AS avg_return_rate,
+           avg(churn_prob) AS avg_churn_prob, avg(clv) AS avg_clv
+    FROM vw_customer_master
+    WHERE last_order_date BETWEEN :start_date AND :end_date
+      AND (:country = 'All' OR country = :country)
+    GROUP BY segment ORDER BY revenue DESC
+""", filters)
 
 if filters["segment"] != "All":
     segment_df = segment_df[segment_df["segment"] == filters["segment"]]
