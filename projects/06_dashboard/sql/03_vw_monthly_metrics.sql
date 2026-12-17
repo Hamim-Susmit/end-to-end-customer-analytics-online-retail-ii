@@ -38,7 +38,7 @@ SELECT
     COUNT(DISTINCT ol.customer_id) AS active_customers,
     COUNT(DISTINCT ol.invoice_no) AS orders,
     SUM(ol.order_revenue) AS revenue,
-    AVG(CASE WHEN cmo.monthly_orders > 1 THEN 1.0 ELSE 0.0 END) AS repeat_rate
+    COUNT(DISTINCT CASE WHEN cmo.monthly_orders > 1 THEN ol.customer_id END)::numeric / NULLIF(COUNT(DISTINCT ol.customer_id), 0) AS repeat_rate
 FROM order_level ol
 LEFT JOIN customer_monthly_orders cmo
     ON ol.month = cmo.month

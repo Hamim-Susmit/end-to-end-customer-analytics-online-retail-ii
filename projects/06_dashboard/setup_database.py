@@ -28,7 +28,7 @@ def setup_database():
     
     # Create database engine
     try:
-        engine = create_engine(db_url, pool_pre_ping=True)
+        engine = create_engine(db_url.replace("postgresql://", "postgresql+psycopg2://", 1) if db_url.startswith("postgresql://") else db_url, pool_pre_ping=True)
         print("✅ Connected to Supabase database")
     except Exception as e:
         print(f"❌ Failed to connect to database: {e}")

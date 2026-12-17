@@ -90,6 +90,6 @@ def permutation_feature_importance(
 def regression_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
     """Compute regression metrics."""
     return {
-        "rmse": float(metrics.mean_squared_error(y_true, y_pred, squared=False)),
+        "rmse": float(np.sqrt(metrics.mean_squared_error(y_true, y_pred))),
         "r2": float(metrics.r2_score(y_true, y_pred)),
     }

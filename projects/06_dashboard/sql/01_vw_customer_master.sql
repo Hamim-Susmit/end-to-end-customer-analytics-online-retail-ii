@@ -48,10 +48,10 @@ country_ranked AS (
     SELECT
         customer_id,
         country,
-        COUNT(*) AS country_orders,
+        COUNT(DISTINCT invoice_no) AS country_orders,
         ROW_NUMBER() OVER (
             PARTITION BY customer_id
-            ORDER BY COUNT(*) DESC, country ASC
+            ORDER BY COUNT(DISTINCT invoice_no) DESC, country ASC
         ) AS rn
     FROM config
     GROUP BY customer_id, country
@@ -61,7 +61,7 @@ SELECT
     cr.country,
     co.first_order_date,
     co.last_order_date,
-    (CURRENT_DATE - co.last_order_date) AS recency_days,
+    ((SELECT MAX(invoice_date) FROM config) - co.last_order_date) AS recency_days,
     co.frequency_orders,
     co.monetary_revenue,
     CASE
@@ -73,11 +73,11 @@ SELECT
         ELSE ABS(co.total_return_revenue) / NULLIF(co.monetary_revenue, 0)
     END AS return_rate,
     CASE
-        WHEN co.monetary_revenue >= 1000 AND (CURRENT_DATE - co.last_order_date) <= 60
+        WHEN co.monetary_revenue >= 1000 AND ((SELECT MAX(invoice_date) FROM config) - co.last_order_date) <= 60
             THEN 'High Value Active'
-        WHEN co.monetary_revenue >= 1000 AND (CURRENT_DATE - co.last_order_date) > 60
+        WHEN co.monetary_revenue >= 1000 AND ((SELECT MAX(invoice_date) FROM config) - co.last_order_date) > 60
             THEN 'High Value At Risk'
-        WHEN co.monetary_revenue < 1000 AND (CURRENT_DATE - co.last_order_date) <= 60
+        WHEN co.monetary_revenue < 1000 AND ((SELECT MAX(invoice_date) FROM config) - co.last_order_date) <= 60
             THEN 'Active'
         ELSE 'Dormant'
     END AS segment,

@@ -1,0 +1,49 @@
+name: UCI replay
+on:
+  pull_request:
+    branches: [main]
+    paths: ['*.py', 'requirements*.txt', 'projects/**', 'tests/**', '.github/workflows/replay.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: replay-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SUPABASE_DB_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          mkdir evidence
+          curl --fail --location --retry 3 --max-time 150 'https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip' -o retail.zip
+          python -m pip install -r requirements-replay.txt
+          python -m pip freeze > evidence/versions.txt
+      - run: python -m pytest -q tests/test_replay.py
+      - run: python -u replay.py
+      - run: |
+          python -m playwright install chromium
+          python -m streamlit run projects/06_dashboard/app/Home.py --server.headless=true --server.address=127.0.0.1 --server.port=8501 &
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8501/_stcore/health
+          python capture.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retail-evidence
+          path: evidence/
+          if-no-files-found: error

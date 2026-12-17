@@ -7,10 +7,10 @@ import streamlit as st
 
 
 def format_currency(value: float | int | None) -> str:
-    """Format a numeric value as USD currency."""
+    """Format a numeric value as GBP currency."""
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return "-"
-    return f"${value:,.2f}"
+    return f"£{value:,.2f}"
 
 
 def safe_metric(label: str, value: float | int | None, help_text: str | None = None) -> None:

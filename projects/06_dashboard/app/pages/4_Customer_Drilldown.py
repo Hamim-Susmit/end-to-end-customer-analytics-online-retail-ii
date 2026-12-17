@@ -14,7 +14,7 @@ from ui_helpers import empty_state, format_currency
 st.title("Customer Drilldown")
 filters = get_filters()
 
-customer_id_input = st.text_input("Search customer_id")
+customer_id_input = st.text_input("Search customer_id within current filters")
 
 if customer_id_input:
     detail_df = query_df(
@@ -22,8 +22,11 @@ if customer_id_input:
         SELECT *
         FROM vw_customer_master
         WHERE customer_id = :customer_id
+          AND last_order_date BETWEEN :start_date AND :end_date
+          AND (:country = 'All' OR country = :country)
+          AND (:segment = 'All' OR segment = :segment)
         """,
-        {"customer_id": customer_id_input},
+        {**filters, "customer_id": customer_id_input.strip()},
     )
     if detail_df.empty:
         empty_state("No customer found for the provided customer_id.")
@@ -68,4 +71,5 @@ customers_df = query_df(base_query, params)
 if customers_df.empty:
     empty_state("No customers found for the selected filters.")
 else:
+    st.caption("Top 1,000 matching customers by revenue")
     st.dataframe(customers_df, use_container_width=True)

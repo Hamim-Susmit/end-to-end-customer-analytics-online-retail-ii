@@ -71,7 +71,20 @@ def load_dataframe(path: str) -> pd.DataFrame:
     if path.lower().endswith(".csv"):
         df = pd.read_csv(path)
     elif path.lower().endswith((".xlsx", ".xls")):
-        df = pd.read_excel(path)
+        frames = []
+        for name, frame in pd.read_excel(path, sheet_name=None).items():
+            if frame.empty:
+                continue
+            frame.columns = normalize_columns([str(c) for c in frame.columns])
+            frame = apply_column_aliases(frame)
+            try:
+                validate_required_columns(frame)
+            except ValueError as exc:
+                raise ValueError(f"Worksheet {name}: {exc}") from exc
+            frames.append(frame)
+        if not frames:
+            raise ValueError("No populated worksheets")
+        df = pd.concat(frames, ignore_index=True)
     else:
         raise ValueError("LOCAL_DATA_PATH must point to a .csv or .xlsx file.")
 

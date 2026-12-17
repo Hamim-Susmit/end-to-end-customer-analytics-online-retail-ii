@@ -32,7 +32,7 @@ SELECT
     total_revenue,
     orders,
     total_revenue / NULLIF(orders, 0) AS aov,
-    orders / NULLIF(monthly_active_customers, 0) AS orders_per_customer,
+    orders::numeric / NULLIF(monthly_active_customers, 0) AS orders_per_customer,
     total_revenue / NULLIF(monthly_active_customers, 0) AS revenue_per_customer
 FROM monthly_metrics
 ORDER BY month ASC;

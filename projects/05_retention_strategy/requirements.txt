@@ -4,3 +4,4 @@ matplotlib
 openpyxl
 pyarrow
 pytest
+scipy>=1.11
