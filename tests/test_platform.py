@@ -1,4 +1,5 @@
 import io
+from pathlib import Path
 import pandas as pd
 import pytest
 from retail_ops import operations, excel_report
@@ -32,9 +33,10 @@ def test_invalid_olist_relationship():
 
 def test_dashboard_pages():
     from streamlit.testing.v1 import AppTest
+    root = Path(__file__).resolve().parents[1]
     for path,title in [("platform_pages/operations.py","UK retail operations"),("platform_pages/olist.py","Brazilian Olist analytics")]:
-        app=AppTest.from_file(path,default_timeout=30).run()
+        app=AppTest.from_file(root / path,default_timeout=30).run()
         assert not app.exception
         assert app.title[0].value==title
-    app=AppTest.from_file("retail_platform.py",default_timeout=30).run()
+    app=AppTest.from_file(root / "retail_platform.py",default_timeout=30).run()
     assert not app.exception
