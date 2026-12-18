@@ -1,0 +1,51 @@
+name: Multi-dataset platform validation
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements-demo.txt pytest scikit-learn sqlparse
+      - run: python -m pytest -q tests/test_platform.py
+      - run: python -m pytest -q tests
+        working-directory: projects/08_telco_churn_example
+  olist-real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: olist
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      OLIST_DB_URL: postgresql://postgres:test@127.0.0.1:5432/olist
+      TEST_DB_URL: postgresql://postgres:test@127.0.0.1:5432/olist
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandas numpy psycopg2-binary sqlparse pytest
+      - run: python -m pytest -q tests/test_functional_restoration.py
+        working-directory: projects/07_olist_analytics
+      - run: |
+          mkdir -p platform-evidence
+          curl --fail --location --retry 2 --max-time 180 'https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce' -o olist.zip
+          python -m zipfile -t olist.zip
+          python olist_sql_replay.py olist.zip --output platform-evidence/olist.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olist-evidence
+          path: platform-evidence/olist.json
