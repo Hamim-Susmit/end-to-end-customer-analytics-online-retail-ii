@@ -46,7 +46,7 @@ def main() -> None:
     sql_files = load_sql_files(SQL_DIR)
 
     try:
-        with psycopg2.connect(db_url, sslmode="require") as conn:
+        with psycopg2.connect(db_url, sslmode="require", connect_timeout=15) as conn:
             with conn.cursor() as cursor:
                 for sql_file in sql_files:
                     execute_sql_file(cursor, sql_file)

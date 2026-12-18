@@ -121,7 +121,8 @@ def select_feature_columns(features: pd.DataFrame) -> Tuple[list[str], list[str]
     numeric_features = [
         col
         for col in features.columns
-        if col not in {"CustomerID", "country_mode"}
+        if col not in {"CustomerID", "country_mode", "train_flag"}
+        and not col.startswith(("churned", "future_revenue", "churn_probability", "value_score"))
         and pd.api.types.is_numeric_dtype(features[col])
     ]
     return numeric_features, categorical_features

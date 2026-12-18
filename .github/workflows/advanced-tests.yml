@@ -33,7 +33,7 @@ jobs:
       - run: python -m pytest -q tests/test_advanced_restoration.py
       - run: pip install -r requirements.txt
         working-directory: projects/06_dashboard
-      - run: python -m pytest -q tests/test_advanced_restoration.py
+      - run: python -m pytest -q tests/test_advanced_restoration.py tests/test_functional_restoration.py
         working-directory: projects/06_dashboard
       - run: pip install -r requirements-demo.txt
       - run: python -m pytest -q tests/test_decision_review.py
