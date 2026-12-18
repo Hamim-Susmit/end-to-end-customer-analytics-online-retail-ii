@@ -1,8 +1,29 @@
-# End-to-End Customer Analytics — Online Retail II
+# Retail Intelligence Platform
 
-A complete customer analytics suite built on the **Online Retail II** dataset: from EDA → SQL analytics → segmentation → churn & CLV → retention strategy → an interactive dashboard.
+A multi-dataset retail analytics platform: UK **Online Retail II** transactions and the Brazilian **Olist** marketplace. Separate currency, customer identity, source validation, and analytics pipelines prevent misleading comparisons. The unified local dashboard provides operations reporting, customer segmentation and retention review, and Olist SQL-style marketplace analytics.
 
-## Real-data replay
+## Launch the unified platform
+
+```bash
+python -m pip install -r requirements-demo.txt
+streamlit run retail_platform.py
+```
+
+Start with explicitly labeled synthetic data or upload a local authorized dataset. The UK operations view includes paid-unit weighted selling price, net transaction value, high- and low-selling products, market comparison, and downloadable aggregate Excel reporting. The UCI dataset has no inventory balance snapshots, so unit sales are not stock turnover. The Olist view offers BRL order value, repeat buying, monthly sales, category/state breakdown, and cohort analysis. It does not pool currencies or customer identities.
+
+- [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii): existing two-year replay, temporal churn/value evaluation and retention decision simulation.
+- [Olist Brazilian E-Commerce](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce): download the published ZIP independently; use `python olist_analytics.py /path/to/olist.zip` or [the PostgreSQL replay](projects/07_olist_analytics/README.md).
+- [Telco churn example](projects/08_telco_churn_example/): separate migrated telecom example; not evidence of Olist model accuracy.
+
+The project contains existing ML-based UK risk/value models and transparent budget simulations; there is no separate generative-AI service. No campaigns or offers are sent.
+
+## Verification
+
+GitHub Actions runs the existing UCI replay, regression suites, and the multi-dataset workflow. The new Olist replay validates source keys and reconciles PostgreSQL revenue and counts against pandas; hashes and aggregate results are recorded as run artifacts. Actual status is visible in Actions. Raw datasets and local customer exports should not be committed.
+
+See [consolidation record](docs/platform-consolidation.md) for provenance.
+
+## Historical verified UK real-data replay
 
 [Verified GitHub Actions run](https://github.com/Hamim-Susmit/end-to-end-customer-analytics-online-retail-ii/actions/runs/49984541831) · [Metrics](docs/metrics.json) · [Environment](docs/versions.txt) · [Architecture, walkthrough and troubleshooting](docs/replay.md)
 
@@ -34,6 +55,9 @@ The dashboard reconciled 29,850 distinct purchase orders and £14,071,243.84 in 
 | 4) Churn + CLV | `projects/04_churn_clv/` | Churn risk + value proxy modeling; generates an action list |
 | 5) Retention Strategy | `projects/05_retention_strategy/` | Campaign simulation + budget allocation + prioritized targets |
 | 6) Dashboard | `projects/06_dashboard/` | Streamlit customer intelligence dashboard (segments, risk/value, drilldown) |
+| 7) Olist marketplace | `projects/07_olist_analytics/` | Brazilian SQL and marketplace analytics |
+| 8) Telco example | `projects/08_telco_churn_example/` | Standalone experimental telecom churn example |
+| Operations / unified UI | `retail_ops.py`, `retail_platform.py` | Operations KPIs, market filters, Excel exports, and dataset-specific dashboard pages |
 
 ## Run a decision review without credentials
 

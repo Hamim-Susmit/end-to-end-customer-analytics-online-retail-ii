@@ -13,6 +13,7 @@ import psycopg2
 from sklearn.metrics import roc_auc_score, root_mean_squared_error, mean_absolute_error
 
 from retail_demo import analyze, cleaning, churn, loader
+from retail_ops import operations, excel_report
 
 sys.path.insert(0, str(Path("projects/04_churn_clv").resolve()))
 from src.modeling import build_churn_models, build_value_models
@@ -74,6 +75,12 @@ def main():
     loader.validate_required_columns(raw)
     raw["customer_id"] = raw.customer_id.astype("Int64").astype("string")
     raw["invoice_date"] = pd.to_datetime(raw.invoice_date)
+    ops, tables = operations(raw)
+    assert ops["paid_units"] > 0 and ops["weighted_selling_price"] > 0
+    assert abs(tables["monthly_sales"].gross_revenue.sum() - ops["gross_revenue"]) < 0.01
+    assert abs(tables["monthly_sales"].net_revenue.sum() - ops["net_revenue"]) < 0.01
+    Path("evidence/operations.xlsx").write_bytes(excel_report(ops, tables))
+    Path("evidence/operations.json").write_text(json.dumps(ops, indent=2, allow_nan=False))
     data = raw[loader.REQUIRED_COLUMNS].copy()
     data.columns = ["InvoiceNo", "InvoiceDate", "CustomerID", "StockCode",
                     "Description", "Quantity", "UnitPrice", "Country"]
