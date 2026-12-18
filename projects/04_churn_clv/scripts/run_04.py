@@ -15,6 +15,7 @@ from sklearn.metrics import roc_auc_score, mean_squared_error
 from src import config
 from src.features import (
     compute_future_revenue,
+    build_customer_features,
     build_time_based_labels,
 )
 from src.modeling import (
@@ -36,6 +37,11 @@ def main():
     snapshot_date = pd.to_datetime(features["snapshot_date"]).max()
     cutoff_date = snapshot_date - pd.Timedelta(days=config.TIME_SPLIT.cutoff_days_before_snapshot)
     
+    # Rebuild predictors at the training cutoff, excluding later transactions.
+    features = build_customer_features(clean_df, snapshot_date=cutoff_date)
+    if cutoff_date + pd.Timedelta(days=config.DEFAULT_PREDICTION_WINDOW_DAYS) > snapshot_date:
+        raise ValueError("Insufficient observed future revenue window")
+
     # Create train/validation split: earlier customers for training, later for validation
     train_cutoff = cutoff_date - pd.Timedelta(days=60)
     features["train_flag"] = features["last_purchase_date"] <= train_cutoff
@@ -56,7 +62,7 @@ def main():
     churn_model = build_churn_models(numeric_features, categorical_features)["hist_gradient_boosting"]
     churn_model.fit(X_train, y_train)
     y_val_pred_proba = predict_churn_probabilities(churn_model, X_val)
-    if y_val.sum() > 0:
+    if y_val.nunique() == 2:
         val_auc = roc_auc_score(y_val, y_val_pred_proba)
         print(f"Churn model validation AUC: {val_auc:.4f}")
     

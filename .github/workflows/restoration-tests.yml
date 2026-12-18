@@ -20,15 +20,15 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt pytest
-      - run: python -m pytest -q tests/test_evaluate_restoration.py
-      - run: python -m pip install pandas openpyxl xlrd pytest psycopg2-binary python-dotenv
+      - run: python -m pytest -q tests/test_evaluate_restoration.py tests/test_advanced_restoration.py
+      - run: python -m pip install pandas openpyxl xlrd pytest psycopg2-binary python-dotenv sqlparse
       - run: python -m pytest -q tests/test_workbook.py
         working-directory: .
-      - run: python -m pytest -q tests/test_snapshot.py
+      - run: python -m pytest -q tests/test_snapshot.py tests/test_advanced_restoration.py tests/test_rfm_restoration.py
         working-directory: projects/03_segmentation_lifecycle/
       - run: python -m pytest -q tests/test_purchase_events.py
         working-directory: projects/04_churn_clv/
-      - run: python -m pytest -q tests/test_multiyear.py
+      - run: python -m pytest -q tests/test_multiyear.py tests/test_sql_runner.py
         working-directory: projects/02_sql_analytics/
       - run: pip install -r requirements.txt
         working-directory: projects/05_retention_strategy
